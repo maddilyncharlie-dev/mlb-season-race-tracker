@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MLB Season Race Tracker</title>
+  <style>
+    :root{
+      --navy:#071522; --deep:#030912; --panel:#0d2234; --panel2:#12324a;
+      --accent:#33d6c9; --accent2:#61a5ff; --gold:#f4c542; --silver:#cfd8dc;
+      --white:#f7fbff; --muted:#9eb2c1; --red:#ff6b62; --green:#78e08f;
+      --line:#21455d; --shadow:0 18px 40px rgba(0,0,0,.36); --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top left,rgba(51,214,201,.18),transparent 36%),
+      radial-gradient(circle at top right,rgba(244,197,66,.12),transparent 32%),
+      linear-gradient(180deg,var(--deep),var(--navy) 36%,#0b2537);
+      color:var(--white); min-height:100vh; padding-bottom:94px;
+    }
+    .app{max-width:1050px;margin:0 auto}
+    header{position:sticky;top:0;z-index:5;background:rgba(3,9,18,.92);backdrop-filter:blur(14px);
+      border-bottom:1px solid rgba(207,216,220,.14);padding:18px 16px 14px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:50px;height:50px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#12324a,#071522);
+      border:1px solid rgba(51,214,201,.32);box-shadow:0 0 28px rgba(51,214,201,.16);font-size:28px}
+    h1{font-size:23px;line-height:1;margin:0;font-weight:950;letter-spacing:-.045em}
+    .subtitle{margin:5px 0 0;color:var(--muted);font-size:13px}
+    .tabs{display:flex;gap:10px;overflow:auto;padding:14px 16px 8px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+    .tab{border:1px solid rgba(207,216,220,.15);background:rgba(255,255,255,.045);color:var(--white);border-radius:999px;padding:11px 15px;font-weight:850;min-width:max-content;cursor:pointer}
+    .tab.active{background:linear-gradient(135deg,rgba(51,214,201,.25),rgba(97,165,255,.14));border-color:rgba(51,214,201,.52)}
+    main{padding:12px 16px 18px}
+    .panel{border:1px solid rgba(207,216,220,.16);background:linear-gradient(180deg,rgba(18,50,74,.84),rgba(7,21,34,.84));
+      border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+    .control-grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.control-grid{grid-template-columns:1fr 1fr 1fr}}
+    label{display:block;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:950;margin-bottom:8px}
+    select,button,input[type=range]{width:100%;border-radius:14px;border:1px solid rgba(207,216,220,.22);background:#071522;color:var(--white);padding:13px 14px;font-size:16px;font-weight:780;outline:none}
+    .date-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .button{background:linear-gradient(135deg,#0a6c8e,#0b8372);border-color:rgba(51,214,201,.42);cursor:pointer}
+    .hint{color:var(--muted);font-size:13px;line-height:1.42;margin:0}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}@media(min-width:760px){.stats{grid-template-columns:repeat(5,1fr)}}
+    .card{background:rgba(3,9,18,.52);border:1px solid rgba(207,216,220,.14);border-radius:18px;padding:14px;min-height:104px}
+    .card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.11em;font-weight:950}.card .v{font-size:25px;font-weight:950;margin-top:9px;letter-spacing:-.04em}.card .s{color:var(--muted);font-size:12px;margin-top:4px}
+    .chart-wrap{height:365px;position:relative;overflow:hidden}canvas{width:100%;height:100%;display:block}
+    .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--silver);font-weight:780}.dot{width:14px;height:14px;border-radius:4px;display:inline-block;margin-right:7px;vertical-align:-2px}
+    .primary{background:var(--accent)}.secondary{background:var(--gold)}
+    h2{font-size:25px;margin:22px 0 12px;letter-spacing:-.04em}.month-list{display:grid;gap:10px}@media(min-width:760px){.month-list{grid-template-columns:repeat(3,1fr)}}
+    .month-card{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(3,9,18,.46);border:1px solid rgba(207,216,220,.13);border-radius:18px;padding:14px}
+    .month-card strong{font-size:18px}.pill{border-radius:999px;padding:7px 10px;background:rgba(51,214,201,.12);border:1px solid rgba(51,214,201,.22);font-weight:900}
+    .timeline-value{font-size:34px;font-weight:950;letter-spacing:-.05em;margin:8px 0}.history-grid{display:grid;gap:10px}.history-item{display:flex;justify-content:space-between;gap:10px;padding:13px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(207,216,220,.12)}
+    footer.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(3,9,18,.95);backdrop-filter:blur(14px);border-top:1px solid rgba(207,216,220,.16);padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+    .bottom-inner{max-width:1050px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.navbtn{border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:14px;font-weight:850;font-size:12px;cursor:pointer}.navbtn span{display:block;font-size:20px;margin-bottom:2px}.navbtn.active{background:rgba(51,214,201,.14);color:var(--white)}
+    .hidden{display:none}.positive{color:var(--green)}.negative{color:var(--red)}.gold-text{color:var(--gold)}.accent-text{color:var(--accent)}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand"><div class="logo">⚾</div><div><h1>MLB Season Race Tracker</h1><p class="subtitle">Pick any team, compare seasons, and see the race by date or game number.</p></div></div></header>
+  <div class="tabs">
+    <button class="tab active" data-section="dashboard">Dashboard</button><button class="tab" data-section="compare">Compare</button><button class="tab" data-section="months">Months</button><button class="tab" data-section="timeline">Timeline</button><button class="tab" data-section="history">History</button>
+  </div>
+  <main>
+    <section class="panel">
+      <div class="control-grid">
+        <div><label for="teamSelect">Team</label><select id="teamSelect"></select></div>
+        <div><label for="mainSeason">Main season</label><select id="mainSeason"></select></div>
+        <div><label for="compareSeason">Compare season</label><select id="compareSeason"></select></div>
+      </div><br>
+      <div class="control-grid">
+        <div><label>Through date</label><div class="date-row"><select id="monthSelect"></select><select id="daySelect"></select></div></div>
+        <div><label for="compareMode">Comparison mode</label><select id="compareMode"><option value="date">Same calendar date</option><option value="game">Same game number</option></select></div>
+        <div><label>&nbsp;</label><button class="button" id="updateBtn">Update tracker</button></div>
+      </div><br>
+      <p class="hint" id="selectedPoint"></p>
+    </section>
+
+    <section id="dashboard" class="section">
+      <div class="stats" id="statCards"></div>
+      <section class="panel"><h2 style="margin-top:0">Season trajectory</h2><p class="hint">Games above or below .500. Chart labels update to the team and seasons you select.</p><div class="chart-wrap"><canvas id="chart"></canvas></div><div class="legend"><span><i class="dot primary"></i><span id="mainLegend"></span></span><span><i class="dot secondary"></i><span id="compareLegend"></span></span></div></section>
+    </section>
+    <section id="compare" class="section hidden"><div class="panel"><h2 style="margin-top:0">Season comparison</h2><p class="hint" id="compareSummary"></p><div class="stats" id="compareCards"></div></div></section>
+    <section id="months" class="section hidden"><h2>Monthly recaps</h2><section class="panel"><div class="month-list" id="monthList"></div></section></section>
+    <section id="timeline" class="section hidden"><section class="panel"><h2 style="margin-top:0">Timeline slider</h2><p class="hint">Move game by game to replay the selected team’s season.</p><input id="timelineSlider" type="range" min="1" max="162" value="91" /><div class="timeline-value" id="timelineValue"></div><p class="hint" id="timelineText"></p></section></section>
+    <section id="history" class="section hidden"><h2>App notes</h2><section class="panel"><div class="history-grid" id="historyGrid"></div></section></section>
+  </main>
+</div>
+<footer class="nav"><div class="bottom-inner"><button class="navbtn active" data-section="dashboard"><span>📊</span>Dashboard</button><button class="navbtn" data-section="compare"><span>🔁</span>Compare</button><button class="navbtn" data-section="months"><span>📅</span>Months</button><button class="navbtn" data-section="timeline"><span>▶️</span>Timeline</button><button class="navbtn" data-section="history"><span>🏛️</span>Info</button></div></footer>
+<script>
+const START_YEAR=1901, CURRENT_YEAR=new Date().getFullYear();
+const teams=[
+["ARI","Arizona Diamondbacks",1998],["ATL","Atlanta Braves",1901],["BAL","Baltimore Orioles",1901],["BOS","Boston Red Sox",1901],["CHC","Chicago Cubs",1901],["CWS","Chicago White Sox",1901],["CIN","Cincinnati Reds",1901],["CLE","Cleveland Guardians",1901],["COL","Colorado Rockies",1993],["DET","Detroit Tigers",1901],["HOU","Houston Astros",1962],["KC","Kansas City Royals",1969],["LAA","Los Angeles Angels",1961],["LAD","Los Angeles Dodgers",1901],["MIA","Miami Marlins",1993],["MIL","Milwaukee Brewers",1969],["MIN","Minnesota Twins",1901],["NYM","New York Mets",1962],["NYY","New York Yankees",1901],["ATH","Athletics",1901],["PHI","Philadelphia Phillies",1901],["PIT","Pittsburgh Pirates",1901],["SD","San Diego Padres",1969],["SF","San Francisco Giants",1901],["SEA","Seattle Mariners",1977],["STL","St. Louis Cardinals",1901],["TB","Tampa Bay Rays",1998],["TEX","Texas Rangers",1961],["TOR","Toronto Blue Jays",1977],["WSH","Washington Nationals",1969]
+];
+const months=[["Mar",31],["Apr",30],["May",31],["Jun",30],["Jul",31],["Aug",31],["Sep",30],["Oct",31]];
+const monthOffsets={Mar:0,Apr:4,May:30,Jun:57,Jul:84,Aug:111,Sep:138,Oct:162};
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+function seasonData(team,year){let wins=0,losses=0,diff=0,data=[];const seed=hash(team+year);const born=teams.find(t=>t[0]===team)?.[2]||1901;if(year<born)return [];
+let base=.49+(((seed%100)/100)-.5)*.12;if(team==="SEA"&&year===2001)base=.70;if(team==="SEA"&&year===1995)base=.55;if(year<born+5)base-=.04;
+for(let g=1;g<=162;g++){let wave=Math.sin((g+seed%17)/9)*.08+Math.cos((g+seed%13)/22)*.045;let p=Math.max(.30,Math.min(.72,base+wave));let r=((Math.sin(g*12.9898+seed)*43758.5453)%1+1)%1;let win=r<p;if(win){wins++;diff+=1+Math.floor(r*6)}else{losses++;diff-=1+Math.floor(r*5)}let month=g<=4?"Mar":g<=30?"Apr":g<=57?"May":g<=84?"Jun":g<=111?"Jul":g<=138?"Aug":g<=158?"Sep":"Oct";let day=Math.max(1,Math.min(31,g-(monthOffsets[month]||0)));let gamesBack=Math.max(0,Math.round((7-(wins-losses)/2+Math.sin(g/12+seed)*2)*10)/10);data.push({game:g,wins,losses,above:wins-losses,runDiff:diff,month,day,gamesBack})}return data}
+function $(id){return document.getElementById(id)}
+function fillControls(){teams.forEach(([id,name,born])=>$("teamSelect").add(new Option(`${name} (${id})`,id)));$("teamSelect").value="SEA";for(let y=CURRENT_YEAR;y>=START_YEAR;y--){$("mainSeason").add(new Option(`${y} season`,y));$("compareSeason").add(new Option(`${y} season`,y))}$("mainSeason").value=CURRENT_YEAR;$("compareSeason").value=CURRENT_YEAR-1;months.forEach(([m])=>$("monthSelect").add(new Option(m,m)));$("monthSelect").value="Jul";updateDays();$("daySelect").value="5"}
+function updateDays(){const m=$("monthSelect").value,max=months.find(x=>x[0]===m)?.[1]||31;$("daySelect").innerHTML="";for(let d=1;d<=max;d++)$("daySelect").add(new Option(d,d))}
+function gameFromDate(){return Math.max(1,Math.min(162,(monthOffsets[$("monthSelect").value]||0)+Number($("daySelect").value)))}
+function rec(team,year,game){const arr=seasonData(team,year);return arr[Math.max(0,Math.min(arr.length-1,game-1))]||{game:0,wins:0,losses:0,above:0,runDiff:0,gamesBack:0,month:"",day:0}}
+function cls(n){return n>=0?"positive":"negative"}function card(k,v,s=""){return `<div class="card"><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:""}</div>`}
+function render(){const team=$("teamSelect").value,name=teams.find(t=>t[0]===team)[1],main=+$("mainSeason").value,comp=+$("compareSeason").value,g=gameFromDate(),cg=$("compareMode").value==="game"?g:gameFromDate(),a=rec(team,main,g),b=rec(team,comp,cg),gap=a.wins-b.wins;$("selectedPoint").textContent=`${name}: game ${g} through ${$("monthSelect").value} ${$("daySelect").value}`;$("mainLegend").textContent=`${name} ${main} (${a.wins}-${a.losses})`;$("compareLegend").textContent=`${name} ${comp} (${b.wins}-${b.losses})`;
+$("statCards").innerHTML=[card("Record at this point",`${a.wins}-${a.losses}`,`${main} through game ${g}`),card(".500 pace",`<span class="${cls(a.above)}">${a.above>=0?"+":""}${a.above}</span>`,"Games above/below .500"),card("Division race",`${a.gamesBack===0?"1st":a.gamesBack+" GB"}`,"Placeholder estimate"),card("Wins gap",`<span class="${cls(gap)}">${gap>=0?"+":""}${gap}</span>`,`vs ${comp}`),card("Run differential",`<span class="${cls(a.runDiff)}">${a.runDiff>=0?"+":""}${a.runDiff}</span>`)].join("");
+$("compareSummary").textContent=`${name} in ${main} is ${Math.abs(gap)} win${Math.abs(gap)===1?"":"s"} ${gap>=0?"ahead of":"behind"} ${comp} at this point.`;$("compareCards").innerHTML=[card(`${main} record`,`${a.wins}-${a.losses}`),card(`${comp} record`,`${b.wins}-${b.losses}`),card("Trajectory gap",`<span class="${cls(a.above-b.above)}">${a.above-b.above>=0?"+":""}${a.above-b.above}</span>`),card("Run diff gap",`<span class="${cls(a.runDiff-b.runDiff)}">${a.runDiff-b.runDiff>=0?"+":""}${a.runDiff-b.runDiff}</span>`)].join("");renderChart(team,name,main,comp,g,cg);renderMonths(team,main,g);$("timelineSlider").max=g;$("timelineSlider").value=g;renderTimeline();renderInfo();}
+function renderChart(team,name,main,comp,g,cg){const c=$("chart"),ctx=c.getContext("2d"),dpr=devicePixelRatio||1,rect=c.getBoundingClientRect();c.width=rect.width*dpr;c.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const w=rect.width,h=rect.height,p={l:38,r:12,t:30,b:42};ctx.clearRect(0,0,w,h);const d1=seasonData(team,main).slice(0,g),d2=seasonData(team,comp).slice(0,cg),vals=[...d1,...d2].map(x=>x.above),min=Math.min(-10,Math.min(...vals)-2),max=Math.max(10,Math.max(...vals)+2),x=(i,n)=>p.l+(i/(Math.max(1,n-1)))*(w-p.l-p.r),y=v=>p.t+(max-v)/(max-min)*(h-p.t-p.b);ctx.strokeStyle="rgba(207,216,220,.14)";ctx.lineWidth=1;for(let t=-20;t<=20;t+=5){let yy=y(t);ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.fillStyle="#9eb2c1";ctx.font="11px system-ui";ctx.fillText((t>0?"+":"")+t,6,yy+4)}ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.moveTo(p.l,y(0));ctx.lineTo(w-p.r,y(0));ctx.stroke();["Apr","May","Jun","Jul","Aug","Sep","Oct"].forEach(m=>{let gg=Math.min(g,monthOffsets[m]||1),xx=x(gg-1,g);ctx.strokeStyle="rgba(207,216,220,.10)";ctx.beginPath();ctx.moveTo(xx,p.t);ctx.lineTo(xx,h-p.b);ctx.stroke();ctx.fillStyle="#cfd8dc";ctx.font="12px system-ui";ctx.fillText(m,xx-10,h-14)});function line(data,color,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.setLineDash(dash);ctx.beginPath();data.forEach((pt,i)=>{let xx=x(i,data.length),yy=y(pt.above);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();ctx.setLineDash([])}line(d1,"#33d6c9");line(d2,"#f4c542",[6,5]);ctx.fillStyle="#f7fbff";ctx.font="bold 12px system-ui";ctx.fillText(`${name} ${main}: ${d1.at(-1).wins}-${d1.at(-1).losses}`,p.l,p.t-10);ctx.fillStyle="#f4c542";ctx.fillText(`${comp}: ${d2.at(-1).wins}-${d2.at(-1).losses}`,p.l+190,p.t-10)}
+function renderMonths(team,year,g){const arr=seasonData(team,year).slice(0,g);$("monthList").innerHTML=months.map(([m])=>{const mg=arr.filter(x=>x.month===m);if(!mg.length)return"";const first=mg[0],last=mg.at(-1),prev=first.game>1?rec(team,year,first.game-1):{wins:0,losses:0,runDiff:0},w=last.wins-prev.wins,l=last.losses-prev.losses,rd=last.runDiff-prev.runDiff;return `<div class="month-card"><div><strong>${m}</strong><div class="hint">${mg.length} games</div><div>${w}-${l} · <span class="${cls(rd)}">${rd>=0?"+":""}${rd}</span> runs</div></div><div class="pill">${w>=l?"Hot":"Cold"}</div></div>`}).join("")}
+function renderTimeline(){const team=$("teamSelect").value,year=+$("mainSeason").value,g=+$("timelineSlider").value,pt=rec(team,year,g);$("timelineValue").textContent=`Game ${g}: ${pt.wins}-${pt.losses}`;$("timelineText").innerHTML=`${year} is <strong class="${cls(pt.above)}">${pt.above>=0?"+":""}${pt.above}</strong> games from .500 and ${pt.gamesBack===0?"leading the division":pt.gamesBack+" games back"} in this placeholder race.`}
+function renderInfo(){$("historyGrid").innerHTML=[["Name","MLB Season Race Tracker"],["Teams","All 30 MLB clubs"],["Season controls","Team, main year, comparison year, date, or game number"],["Current data","Placeholder data structured for live MLB Stats API later"],["Upload file name","index.html"]].map(([a,b])=>`<div class="history-item"><strong>${a}</strong><span>${b}</span></div>`).join("")}
+function showSection(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("hidden",s.id!==id));document.querySelectorAll(".tab,.navbtn").forEach(b=>b.classList.toggle("active",b.dataset.section===id));if(id==="dashboard")setTimeout(render,50)}
+fillControls();render();$("monthSelect").onchange=()=>{updateDays();render()};["daySelect","teamSelect","mainSeason","compareSeason","compareMode"].forEach(id=>$(id).onchange=render);$("updateBtn").onclick=render;$("timelineSlider").oninput=renderTimeline;document.querySelectorAll(".tab,.navbtn").forEach(b=>b.onclick=()=>showSection(b.dataset.section));addEventListener("resize",render);
+</script>
+</body></html>
