@@ -161,6 +161,51 @@ function historicalTeamLabel(team, year){
   return `${historicalTeamName(team, year)} (${team})`;
 }
 
+
+async function getOfficialCurrentRecord(team, year){
+  const info = teamInfo(team);
+  if(!info) return null;
+  const key = `standings-${team}-${year}`;
+  if(cache.has(key)) return cache.get(key);
+  const url = `https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=${year}&standingsTypes=regularSeason`;
+  try{
+    const res = await fetch(url, {cache:"no-store"});
+    if(!res.ok) throw new Error("standings failed");
+    const json = await res.json();
+    let found = null;
+    (json.records || []).forEach(div=>{
+      (div.teamRecords || []).forEach(r=>{
+        if(r.team && r.team.id === info[3]){
+          found = {
+            wins: Number(r.wins),
+            losses: Number(r.losses),
+            pct: r.winningPercentage,
+            divisionRank: r.divisionRank,
+            gamesBack: r.gamesBack,
+            streak: r.streak ? r.streak.streakCode : "",
+            lastUpdated: new Date()
+          };
+        }
+      });
+    });
+    cache.set(key, found);
+    return found;
+  }catch(e){
+    cache.set(key, null);
+    return null;
+  }
+}
+function isCurrentSeasonToCurrentPoint(year){
+  const selectedYear = Number(year);
+  if(selectedYear !== CURRENT_YEAR) return false;
+  const now = new Date();
+  const m = $("monthSelect").value;
+  const d = Number($("daySelect").value);
+  const monthMap = {Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9};
+  const selectedDate = new Date(selectedYear, monthMap[m], d, 23, 59, 59);
+  return selectedDate >= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+}
+
 async function render(){
   const team=$("teamSelect").value, info=teamInfo(team), main=+$("mainSeason").value, comp=+$("compareSeason").value, name=historicalTeamName(team, main), compareName=historicalTeamName(team, comp);
   const mainArr=await getSeason(team,main), compArr=await getSeason(team,comp);
@@ -175,7 +220,18 @@ async function render(){
     $("dataNote").textContent="No fake fallback data is being shown. Try a different team/year or reload the page.";
     $("statCards").innerHTML="";$("compareCards").innerHTML="";$("monthList").innerHTML="";drawEmpty();return;
   }
-  $("dataNote").textContent="";
+
+  let officialMain = null;
+  if(isCurrentSeasonToCurrentPoint(main)){
+    officialMain = await getOfficialCurrentRecord(team, main);
+    if(officialMain && officialMain.wins !== a.wins || officialMain && officialMain.losses !== a.losses){
+      a = {...a, wins: officialMain.wins, losses: officialMain.losses, above: officialMain.wins - officialMain.losses, gamesBack: officialMain.gamesBack};
+    }
+  }
+
+  $("dataNote").textContent = officialMain
+    ? "Current-season record is synced from official MLB standings. The chart still uses completed game logs."
+    : "";
   const gap=a.wins-b.wins;
   $("selectedPoint").textContent=`${name}: ${a.dateLabel} · game ${a.game}`;
   $("mainLegend").textContent=`${name} ${main} (${a.wins}-${a.losses})`;
@@ -183,7 +239,7 @@ async function render(){
   $("statCards").innerHTML=[
     card("Record at this point",`${a.wins}-${a.losses}`,`${main} through ${a.dateLabel}`),
     card(".500 pace",`<span class="${cls(a.above)}">${a.above>=0?"+":""}${a.above}</span>`,"Games above/below .500"),
-    card("Last result",`${a.rf}-${a.ra}`,`vs ${a.opponent}`),
+    officialMain ? card("Official standing",`${officialMain.gamesBack==="-" || officialMain.gamesBack==="0.0" || officialMain.gamesBack==="0" ? "1st/0 GB" : officialMain.gamesBack + " GB"}`,`Division rank ${officialMain.divisionRank || "—"}`) : card("Last result",`${a.rf}-${a.ra}`,`vs ${a.opponent}`),
     card("Wins gap",`<span class="${cls(gap)}">${gap>=0?"+":""}${gap}</span>`,`vs ${comp}`),
     card("Run differential",`<span class="${cls(a.runDiff)}">${a.runDiff>=0?"+":""}${a.runDiff}</span>`)
   ].join("");
@@ -235,10 +291,10 @@ async function renderTimeline(arr){
 function renderInfo(){
   $("historyGrid").innerHTML=[
     ["App name","Pennant Pulse"],
-    ["Data source","MLB Stats API schedule endpoint"],
+    ["Data source","MLB Stats API schedule + standings endpoints"],
     ["Accuracy change","Fake placeholder seasons removed"],
     ["Historical names","Older seasons now display the correct franchise name"],
-    ["Important note","Division games back is not included yet"],
+    ["Current record fix","Current season uses official standings record"],
     ["Upload file name","index.html"]
   ].map(([a,b])=>`<div class="history-item"><strong>${a}</strong><span>${b}</span></div>`).join("");
 }
